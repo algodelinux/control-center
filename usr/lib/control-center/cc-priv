@@ -1,0 +1,12 @@
+#!/bin/sh
+# Pasarela única de Control Center para pkexec: toda escritura privilegiada
+# de repositorios y red pasa por aquí. La regla polkit de
+# org.aulasmentor.controlcenter.elevar (auth_admin_keep) hace que la
+# contraseña se recuerde durante la sesión, en lugar de pedirse por
+# cada operación.
+set -e
+if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+    echo "uso: cc-priv <guion>" >&2
+    exit 2
+fi
+exec /bin/sh "$1"

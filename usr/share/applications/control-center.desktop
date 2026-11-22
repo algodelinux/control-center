@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Control Center
+GenericName=Optimizador de sistema
+Comment=Limpieza, servicios, repositorios, procesos, inicio y desinstalador (GTK)
+Comment[es]=Limpieza, servicios, repositorios, procesos, inicio y desinstalador (GTK)
+Exec=control-center
+Icon=control-center
+Terminal=false
+Categories=System;Utility;
+Keywords=system;clean;optimizer;limpiador;servicios;repositorios;procesos;
+StartupNotify=true

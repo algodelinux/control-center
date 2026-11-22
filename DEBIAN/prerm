@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+case "$1" in
+    remove|deconfigure)
+        rm -rf /usr/lib/control-center/__pycache__ || true
+        ;;
+esac
+exit 0
