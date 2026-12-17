@@ -17,7 +17,7 @@ sudo apt install control-center
 ### Desde el paquete .deb local
 
 ```bash
-sudo apt install ./control-center_1.37-2_all.deb
+sudo apt install ./control-center_1.38-1_all.deb
 ```
 
 | Requisito | Detalle |
