@@ -1,0 +1,26 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	python3 -m compileall -q usr/lib/control-center
+
+override_dh_auto_install:
+	dh_auto_install
+	install -d debian/control-center/usr/bin
+	install -d debian/control-center/usr/lib/control-center
+	install -d debian/control-center/usr/share/applications
+	install -d debian/control-center/usr/share/icons/hicolor/scalable/apps
+	install -d debian/control-center/usr/share/polkit-1/actions
+	install -m 0755 usr/bin/control-center debian/control-center/usr/bin/
+	install -m 0755 usr/bin/cc-* debian/control-center/usr/bin/
+	install -m 0644 usr/lib/control-center/*.py debian/control-center/usr/lib/control-center/
+	install -m 0755 usr/lib/control-center/cc-priv debian/control-center/usr/lib/control-center/
+	install -m 0644 usr/share/applications/control-center.desktop debian/control-center/usr/share/applications/
+	install -m 0644 usr/share/icons/hicolor/scalable/apps/control-center.svg debian/control-center/usr/share/icons/hicolor/scalable/apps/
+	install -m 0644 usr/share/polkit-1/actions/controlcenter.policy debian/control-center/usr/share/polkit-1/actions/
+
+override_dh_auto_clean:
+	dh_auto_clean
+	rm -rf usr/lib/control-center/__pycache__

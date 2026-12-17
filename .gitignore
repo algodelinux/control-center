@@ -1,0 +1,13 @@
+# Ignorar artefactos de construcción de paquetes
+*.deb
+*.build
+*.buildinfo
+*.changes
+*.dsc
+*.tar.*
+debian/control-center/
+debian/debhelper-build-stamp
+debian/files
+debian/*.substvars
+__pycache__/
+*.pyc

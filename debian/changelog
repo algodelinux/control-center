@@ -1,0 +1,32 @@
+control-center (1.37-2) noble; urgency=medium
+
+  * Paquete fuente Debian (formato 3.0 native) para PPA:
+    estructura debian/ con rules, control, changelog, copyright.
+  * CI: workflow de GitHub Actions con py_compile y verificación
+    de wrappers ejecutables.
+  * Corrección de 5 bugs (partial en caché APT, desinstalación de
+    AppImage, mensajes Stacer→Control Center, línea muerta en
+    chlg.py, shlex.quote en redes.py).
+  * 2 mejoras: filtro PID exacto y lógica de señales unificada.
+
+ -- Esteban Manuel Navas Martin <algodelinux@gmail.com>  Wed, 17 Dec 2026 17:00:00 +0100
+
+control-center (1.37-1) noble; urgency=medium
+
+  * REBRANDING completo: Stacer GTK pasa a llamarse Control Center
+    (petición de Esteban). Nuevo paquete control-center con
+    Conflicts/Replaces de stacer-gtk (la instalación retira el
+    paquete antiguo automáticamente).
+  * GUI: comando control-center, título de ventana y de barra
+    «Control Center», app-id org.aulasmentor.controlcenter.
+  * CLI: los siete wrappers se renombran stacer-* -> cc-*
+    (cc-limpiador, cc-servicios, cc-procesos, cc-repositorios,
+    cc-desinstalador, cc-inicio, cc-redes); las opciones CLI no
+    cambian.
+  * Internos: /usr/lib/control-center con pasarela cc-priv y regla
+    polkit org.aulasmentor.controlcenter.elevar; /usr/share/doc/
+    control-center; icono y .desktop renombrados.
+  * Depends: fuera la dependencia huérfana python3-pyside6|pyqt5
+    (la GUI Qt se eliminó en 1.21 y no había quien la usara).
+
+ -- Esteban Manuel Navas Martin <algodelinux@gmail.com>  Wed, 25 Nov 2026 12:00:00 +0100

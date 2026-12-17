@@ -1,0 +1,42 @@
+Source: control-center
+Section: utils
+Priority: optional
+Maintainer: Esteban Manuel Navas Martin <algodelinux@gmail.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ python3,
+Standards-Version: 4.7.2
+Homepage: https://github.com/algodelinux/control-center
+Vcs-Git: https://github.com/algodelinux/control-center.git
+Vcs-Browser: https://github.com/algodelinux/control-center
+
+Package: control-center
+Architecture: all
+Depends:
+ python3 (>= 3.9),
+ policykit-1,
+ python3-psutil,
+ python3-gi,
+ gir1.2-gtk-4.0,
+ software-properties-common,
+ ${misc:Depends},
+Recommends: python3-textual
+Suggests: systemd
+Conflicts: stacer-gtk, stacer-py
+Replaces: stacer-gtk, stacer-py
+Breaks: stacer-py
+Description: Centro de control y mantenimiento del sistema (GTK 4)
+ Aplicación local de mantenimiento del sistema, inspirada en el
+ optimizador Stacer, en Python y GTK 4 para GNOME/XFCE:
+ .
+  * GUI GTK 4 (control-center): panel del sistema con gráficos en
+    vivo, limpiador, procesos, servicios, repositorios APT, paquetes
+    (apt/snap/AppImage), programas de inicio, red, manual de
+    usuario en línea y acerca de.
+  * Siete módulos CLI independientes (cc-limpiador, cc-servicios,
+    cc-procesos, cc-repositorios, cc-desinstalador, cc-inicio,
+    cc-redes) y TUI textual del limpiador.
+ .
+ Las operaciones privilegiadas se elevan con pkexec a través de una
+ pasarela con regla polkit propia (una sola contraseña por sesión).
+ Sucesor del paquete stacer-gtk (1.36-3 y anteriores).
