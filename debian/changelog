@@ -1,3 +1,21 @@
+control-center (1.38-3) noble; urgency=medium
+
+  * fix: «Acerca de» y --version ahora leen la versión con dpkg-query
+    (antes buscaban solo changelog.gz; debhelper lo instala como
+    changelog.Debian.gz en paquetes fuente).
+  * fix: el panel Manual busca MANUAL.md en /usr/share/doc/… y en
+    la raíz del fuente; debian/rules instala los .md explícitamente.
+
+ -- Esteban Manuel Navas Martin <algodelinux@gmail.com>  Wed, 17 Dec 2026 19:00:00 +0100
+
+control-center (1.38-2) noble; urgency=medium
+
+  * Panel Discos: soporte TRIM (fstrim) para SSDs — detecta si el
+    dispositivo lo admite (lsblk -D) y añade el botón «TRIM
+    seleccionado…» en la GUI y la opción `cc-discos --trim sda2` en CLI.
+
+ -- Esteban Manuel Navas Martin <algodelinux@gmail.com>  Wed, 17 Dec 2026 18:30:00 +0100
+
 control-center (1.38-1) noble; urgency=medium
 
   * NUEVO panel «Discos» en la GUI y módulo CLI cc-discos:

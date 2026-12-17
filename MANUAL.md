@@ -17,7 +17,7 @@ sudo apt install control-center
 ### Desde el paquete .deb local
 
 ```bash
-sudo apt install ./control-center_1.38-1_all.deb
+sudo apt install ./control-center_1.38-3_all.deb
 ```
 
 | Requisito | Detalle |
@@ -138,10 +138,12 @@ Dispositivos de bloque y puntos de montaje:
 | Orden | Qué hace |
 |---|---|
 | `cc-discos` | Tabla de discos, montajes, sistema de ficheros y espacio usado/libre |
+| `cc-discos --trim sda2` | Ejecuta `fstrim -v` (TRIM) en el punto de montaje del dispositivo indicado (SSD) |
 | `cc-discos --expulsar sdb` | Desmonta y expulsa la unidad extraíble indicada (USB) |
 
-En la GUI, el panel **Discos** muestra la misma tabla con botón «Expulsar
-seleccionado…» para unidades USB montadas.
+En la GUI, el panel **Discos** muestra la misma tabla con botones **«TRIM
+seleccionado…»** (para SSDs que lo soportan, marcada con ✂ TRIM) y
+**«Expulsar seleccionado…»** para unidades USB montadas.
 
 ### cc-redes
 

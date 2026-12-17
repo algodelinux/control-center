@@ -66,6 +66,7 @@ class Disco:
     libre: int             # bytes
     porcentaje: float       # 0-100
     extraible: bool        # True si es unidad USB/extraíble
+    trim_soportado: bool   # True si el dispositivo soporta TRIM (SSD)
     modelo: str            # modelo del disco (lsblk MODEL)
 
     @property
@@ -75,6 +76,10 @@ class Disco:
     @property
     def expulsable(self) -> bool:
         return self.extraible and self.montado
+
+    @property
+    def trimeable(self) -> bool:
+        return self.trim_soportado and self.montado
 
 
 def get_discos() -> list[Disco]:
@@ -96,27 +101,37 @@ def get_discos() -> list[Disco]:
         pass
 
     # lsblk: NAME TYPE FSTYPE SIZE MOUNTPOINT RM MODEL
+    # -D añade DISC-GRAN DISC-MAX (TRIM): >0 bytes => soporta TRIM
     if shutil.which("lsblk"):
         try:
             out = subprocess.run(
-                ["lsblk", "-b", "-o", "NAME,TYPE,FSTYPE,SIZE,MOUNTPOINT,RM,MODEL",
-                 "-n", "-e", "7"],   # -e 7 excluye loop devices
+                ["lsblk", "-b", "-D", "-o",
+                 "NAME,TYPE,FSTYPE,SIZE,MOUNTPOINT,RM,MODEL,DISC-GRAN,DISC-MAX",
+                 "-n", "-e", "7"],
                 capture_output=True, text=True, timeout=30,
             ).stdout
         except (subprocess.TimeoutExpired, FileNotFoundError):
             out = ""
         for linea in out.splitlines():
-            partes = linea.split(None, 6)
+            partes = linea.split(None, 8)
             if len(partes) < 5:
                 continue
             nombre, tipo, fstype, tamano_str, mountpoint = partes[:5]
             rm = partes[5] if len(partes) > 5 else "0"
             modelo = partes[6].strip() if len(partes) > 6 else ""
+            disc_gran = partes[7] if len(partes) > 7 else "0B"
+            disc_max = partes[8].strip() if len(partes) > 8 else "0B"
             try:
                 tamano = int(tamano_str)
             except ValueError:
                 tamano = 0
             extraible = rm == "1" and tipo in ("disk", "part")
+            trim = False
+            for v in (disc_gran, disc_max):
+                m = re.match(r"(\d+)", v)
+                if m and int(m.group(1)) > 0:
+                    trim = True
+                    break
             usado = libre = 0
             porcentaje = 0.0
             if mountpoint and mountpoint in uso:
@@ -129,7 +144,7 @@ def get_discos() -> list[Disco]:
                 punto_montaje=mountpoint if mountpoint != "[SWAP]" else "",
                 fstype=fstype or "—", tamano=tamano,
                 usado=usado, libre=libre, porcentaje=porcentaje,
-                extraible=extraible, modelo=modelo,
+                extraible=extraible, trim_soportado=trim, modelo=modelo,
             ))
         if discos:
             return discos
@@ -143,7 +158,8 @@ def get_discos() -> list[Disco]:
                 nombre=p.device, tipo="part",
                 punto_montaje=p.mountpoint, fstype=p.fstype,
                 tamano=u.total, usado=u.used, libre=u.free,
-                porcentaje=u.percent, extraible=False, modelo="",
+                porcentaje=u.percent, extraible=False, trim_soportado=False,
+                modelo="",
             ))
     except ImportError:
         pass
@@ -173,12 +189,48 @@ def expulsar(disco: Disco) -> bool:
         return False
 
 
+def hacer_trim(disco: Disco) -> tuple[bool, str]:
+    """Ejecuta 'fstrim -v' sobre el punto de montaje del disco (pkexec).
+    Devuelve (ok, salida) con los bytes recortados que fstrim reporta."""
+    if not disco.trimeable:
+        return False, "el dispositivo no soporta TRIM o no está montado"
+    if not shutil.which("fstrim"):
+        return False, "fstrim no está instalado (instala util-linux)"
+    try:
+        with tempfile.TemporaryDirectory(prefix="cc-trim-") as tmp:
+            guion = Path(tmp) / "trim.sh"
+            guion.write_text(
+                "#!/bin/sh\nset -e\n"
+                f"fstrim -v {shlex.quote(disco.punto_montaje)}\n",
+                encoding="utf-8")
+            guion.chmod(0o755)
+            if os.path.exists(AYUDANTE):
+                cmd = ["pkexec", AYUDANTE, str(guion)]
+            else:
+                cmd = ["pkexec", str(guion)]
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+            if r.returncode == 0:
+                return True, r.stdout.strip() or "TRIM completado"
+            return False, (r.stderr or r.stdout).strip()[-300:]
+    except subprocess.CalledProcessError as e:
+        return False, str(e)
+    except subprocess.TimeoutExpired:
+        return False, "fstrim tardó más de 120 s (disco muy lleno?)"
+
+
 def print_table(discos: list[Disco]) -> None:
     print(f"{'DISPOSITIVO':<14} {'MONTAJE':<28} {'FS':<8} {'TAMAÑO':>10} {'USADO':>10} {'%':>5}  TIPO")
     print("-" * 100)
     for d in discos:
         montaje = d.punto_montaje or "—"
-        tipo = "🔌 USB" if d.extraible else d.tipo
+        partes_tipo = []
+        if d.extraible:
+            partes_tipo.append("🔌 USB")
+        else:
+            partes_tipo.append(d.tipo)
+        if d.trim_soportado:
+            partes_tipo.append("✂ TRIM")
+        tipo = " ".join(partes_tipo)
         modelo = f"  ({d.modelo})" if d.modelo else ""
         print(f"{d.nombre:<14} {montaje:<28} {d.fstype:<8} "
               f"{format_bytes(d.tamano):>10} {format_bytes(d.usado):>10} "
@@ -191,9 +243,22 @@ def main() -> None:
     )
     parser.add_argument("--expulsar", metavar="DISPOSITIVO",
                         help="expulsa la unidad extraíble indicada (p. ej. sdb)")
+    parser.add_argument("--trim", metavar="DISPOSITIVO",
+                        help="ejecuta fstrim en el punto de montaje del "
+                             "dispositivo indicado (p. ej. sda2 o /)")
     args = parser.parse_args()
 
     discos = get_discos()
+    if args.trim:
+        objetivo = next((d for d in discos
+                         if d.nombre == args.trim
+                         or d.punto_montaje == args.trim), None)
+        if objetivo is None:
+            sys.exit(f"✖ No se encontró el dispositivo o montaje «{args.trim}».")
+        ok, salida = hacer_trim(objetivo)
+        print(f"✔ TRIM en {objetivo.punto_montaje}: {salida}" if ok
+              else f"✖ TRIM falló en {objetivo.punto_montaje}: {salida}")
+        return
     if args.expulsar:
         nombre = args.expulsar.lstrip("/dev/")
         objetivo = next((d for d in discos
