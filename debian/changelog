@@ -1,3 +1,11 @@
+control-center (1.38-4) noble; urgency=medium
+
+  * Panel Discos: TRIM ahora muestra el espacio trimmeado (bytes
+    liberados) parseando la salida de 'fstrim -v', tanto en la GUI
+    (toast con total) como en el CLI.
+
+ -- Esteban Manuel Navas Martin <algodelinux@gmail.com>  Wed, 17 Dec 2026 19:30:00 +0100
+
 control-center (1.38-3) noble; urgency=medium
 
   * fix: «Acerca de» y --version ahora leen la versión con dpkg-query

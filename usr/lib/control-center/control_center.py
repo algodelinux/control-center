@@ -1769,15 +1769,19 @@ class PanelDiscos(PanelBase):
             resultados = [discos.hacer_trim(d) for d in trimeables]
             return resultados
         def luego(resultados):
-            ok = sum(1 for r, _ in resultados if r)
+            ok = sum(1 for r, _s, _b in resultados if r)
+            total_trim = sum(b for r, _s, b in resultados if r)
             if ok:
                 detalle = "; ".join(
-                    f"{d.punto_montaje}: {salida}"
-                    for d, (r, salida) in zip(trimeables, resultados) if r)
-                self.ventana.toast(f"✔ TRIM completado en {ok} unidad(es).")
-                print(f"TRIM: {detalle}", file=sys.stderr)
+                    f"{d.punto_montaje}: {limpiador.format_bytes(b)} trimmeados"
+                    for d, (r, _s, b) in zip(trimeables, resultados) if r and b)
+                self.ventana.toast(
+                    f"✔ TRIM en {ok} unidad(es) — "
+                    f"{limpiador.format_bytes(total_trim)} liberados.")
+                if detalle:
+                    print(f"TRIM: {detalle}", file=sys.stderr)
             else:
-                errores = "; ".join(salida for r, salida in resultados if not r)
+                errores = "; ".join(s for r, s, _b in resultados if not r)
                 mensaje(self.ventana,
                         f"No se pudo hacer TRIM:\n{errores}",
                         Gtk.MessageType.WARNING)
