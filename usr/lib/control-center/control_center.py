@@ -2621,14 +2621,19 @@ class PanelPaquetes(PanelBase):
             else:
                 for nombre, descrip, ya in pares:
                     fila = Gtk.ListBoxRow()
-                    etiqueta_f = etiqueta(
-                        f"{nombre} — {descrip}"
-                        + ("   [ya instalado]" if ya else ""))
+                    caja = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL,
+                                   spacing=8)
+                    etiqueta_f = etiqueta(f"{nombre} — {descrip}")
+                    etiqueta_f.set_hexpand(True)
+                    caja.append(etiqueta_f)
+                    if ya:
+                        marca = etiqueta("✔ ya instalado", "estado-ok")
+                        caja.append(marca)
                     etiqueta_f.set_margin_top(4)
                     etiqueta_f.set_margin_bottom(4)
                     etiqueta_f.set_margin_start(8)
                     etiqueta_f.set_margin_end(8)
-                    fila.set_child(etiqueta_f)
+                    fila.set_child(caja)
                     fila.set_name(nombre)      # nombre real del paquete
                     lb.append(fila)
             lbl.set_text(
