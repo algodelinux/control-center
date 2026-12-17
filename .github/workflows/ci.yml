@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  python-syntax:
+    name: Sintaxis Python
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Compilar todos los módulos Python
+        run: |
+          python3 -m py_compile chlg.py
+          python3 -m py_compile usr/lib/control-center/*.py
+      - name: Verificar que los wrappers CLI son ejecutables
+        run: |
+          for f in usr/bin/cc-* usr/bin/control-center; do
+            test -x "$f" || { echo "❌ $f no es ejecutable"; exit 1; }
+          done
+          echo "✅ Todos los wrappers son ejecutables"
+      - name: Verificar dependencias del paquete (DEBIAN/control)
+        run: |
+          test -f DEBIAN/control || { echo "❌ Falta DEBIAN/control"; exit 1; }
+          grep -q "^Package: control-center" DEBIAN/control
+          echo "✅ DEBIAN/control OK"
