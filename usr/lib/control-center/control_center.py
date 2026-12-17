@@ -1712,6 +1712,7 @@ class PanelDiscos(PanelBase):
         scroll.set_child(self.vista)
         self.append(scroll)
 
+        self.barra.append(fila_boton("TRIM seleccionado…", self.trim))
         self.barra.append(fila_boton("Expulsar seleccionado…",
                                      self.expulsar, ppal=True))
         self.barra.append(fila_boton("Actualizar lista", self.cargar, ppal=True))
@@ -1733,6 +1734,8 @@ class PanelDiscos(PanelBase):
                     and texto not in d.punto_montaje.lower():
                 continue
             tipo = "🔌 USB extraíble" if d.extraible else d.tipo
+            if d.trim_soportado:
+                tipo += " ✂ TRIM"
             if d.modelo:
                 tipo += f" ({d.modelo})"
             self.modelo.append([
@@ -1746,6 +1749,44 @@ class PanelDiscos(PanelBase):
                 tipo,
                 d,
             ])
+
+    def trim(self, *_):
+        """Ejecuta fstrim -v sobre los puntos de montaje seleccionados que
+        soporten TRIM (SSDs). Una sola elevación pkexec para todos."""
+        sel = seleccionados_vista(self.vista, 8, self.ventana,
+                                 "Selecciona antes una unidad de la tabla.")
+        if not sel:
+            return
+        trimeables = [d for d in sel if d.trimeable]
+        if not trimeables:
+            mensaje(self.ventana,
+                    "Ninguna de las filas seleccionadas soporta TRIM o "
+                    "está montada. Solo los SSD/USB con TRIM lo admiten.",
+                    Gtk.MessageType.WARNING)
+            return
+        montajes = ", ".join(d.punto_montaje for d in trimeables)
+        def hazlo():
+            resultados = [discos.hacer_trim(d) for d in trimeables]
+            return resultados
+        def luego(resultados):
+            ok = sum(1 for r, _ in resultados if r)
+            if ok:
+                detalle = "; ".join(
+                    f"{d.punto_montaje}: {salida}"
+                    for d, (r, salida) in zip(trimeables, resultados) if r)
+                self.ventana.toast(f"✔ TRIM completado en {ok} unidad(es).")
+                print(f"TRIM: {detalle}", file=sys.stderr)
+            else:
+                errores = "; ".join(salida for r, salida in resultados if not r)
+                mensaje(self.ventana,
+                        f"No se pudo hacer TRIM:\n{errores}",
+                        Gtk.MessageType.WARNING)
+            self.cargar()
+        confirmar(self.ventana,
+                  f"¿Ejecutar TRIM (fstrim) en {len(trimeables)} "
+                  f"unidad(es)?\n{montajes}\n\nLibera bloques no usados "
+                  "en SSDs; tarda unos segundos.",
+                  lambda: en_hilo(hazlo, luego, self.ventana))
 
     def expulsar(self, *_):
         sel = seleccionados_vista(self.vista, 8, self.ventana,
