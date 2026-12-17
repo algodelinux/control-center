@@ -189,13 +189,28 @@ def expulsar(disco: Disco) -> bool:
         return False
 
 
-def hacer_trim(disco: Disco) -> tuple[bool, str]:
+def _parse_trim_bytes(salida: str) -> int:
+    """Extrae los bytes trimmeados de la salida de 'fstrim -v':
+    '/: 123.4 GiB (132458790912 bytes) trimmed' -> 132458790912."""
+    m = re.search(r"\((\d+)\s*bytes?\)\s*trimmed", salida)
+    if m:
+        return int(m.group(1))
+    # Algunas traducciones: «recortados», «trimmed», «descartados»
+    m = re.search(r"([\d.,]+)\s*([KMGT]?)i?B?\s+\S*\s*(?:trimmed|recortad)", salida)
+    if m:
+        num = float(m.group(1).replace(",", "."))
+        mult = {"": 1, "K": 1024, "M": 1024**2, "G": 1024**3, "T": 1024**4}[m.group(2)]
+        return int(num * mult)
+    return 0
+
+
+def hacer_trim(disco: Disco) -> tuple[bool, str, int]:
     """Ejecuta 'fstrim -v' sobre el punto de montaje del disco (pkexec).
-    Devuelve (ok, salida) con los bytes recortados que fstrim reporta."""
+    Devuelve (ok, mensaje, bytes_trimmeados)."""
     if not disco.trimeable:
-        return False, "el dispositivo no soporta TRIM o no está montado"
+        return False, "el dispositivo no soporta TRIM o no está montado", 0
     if not shutil.which("fstrim"):
-        return False, "fstrim no está instalado (instala util-linux)"
+        return False, "fstrim no está instalado (instala util-linux)", 0
     try:
         with tempfile.TemporaryDirectory(prefix="cc-trim-") as tmp:
             guion = Path(tmp) / "trim.sh"
@@ -210,12 +225,14 @@ def hacer_trim(disco: Disco) -> tuple[bool, str]:
                 cmd = ["pkexec", str(guion)]
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
             if r.returncode == 0:
-                return True, r.stdout.strip() or "TRIM completado"
-            return False, (r.stderr or r.stdout).strip()[-300:]
+                salida = r.stdout.strip()
+                bytes_trim = _parse_trim_bytes(salida)
+                return True, salida or "TRIM completado", bytes_trim
+            return False, (r.stderr or r.stdout).strip()[-300:], 0
     except subprocess.CalledProcessError as e:
-        return False, str(e)
+        return False, str(e), 0
     except subprocess.TimeoutExpired:
-        return False, "fstrim tardó más de 120 s (disco muy lleno?)"
+        return False, "fstrim tardó más de 120 s (disco muy lleno?)", 0
 
 
 def print_table(discos: list[Disco]) -> None:
@@ -255,9 +272,12 @@ def main() -> None:
                          or d.punto_montaje == args.trim), None)
         if objetivo is None:
             sys.exit(f"✖ No se encontró el dispositivo o montaje «{args.trim}».")
-        ok, salida = hacer_trim(objetivo)
-        print(f"✔ TRIM en {objetivo.punto_montaje}: {salida}" if ok
-              else f"✖ TRIM falló en {objetivo.punto_montaje}: {salida}")
+        ok, salida, bytes_trim = hacer_trim(objetivo)
+        if ok:
+            trim_txt = f" ({format_bytes(bytes_trim)} trimmeados)" if bytes_trim else ""
+            print(f"✔ TRIM en {objetivo.punto_montaje}: {salida}{trim_txt}")
+        else:
+            print(f"✖ TRIM falló en {objetivo.punto_montaje}: {salida}")
         return
     if args.expulsar:
         nombre = args.expulsar.lstrip("/dev/")
