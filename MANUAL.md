@@ -6,6 +6,16 @@ y la resolución de problemas. Solo lo que necesitas para usarlo.
 
 ## 1. Instalación
 
+### Desde el PPA (recomendado)
+
+```bash
+sudo add-apt-repository ppa:algodelinux/ppa
+sudo apt update
+sudo apt install control-center
+```
+
+### Desde el paquete .deb local
+
 ```bash
 sudo apt install ./control-center_1.37-2_all.deb
 ```
@@ -161,3 +171,39 @@ sudo apt remove control-center && sudo apt autoremove
 
 El borrado es limpio: sale todo lo que instaló el paquete y tu configuración
 personal (`~/.config`) no se toca.
+
+## 8. Empaquetado fuente y PPA
+
+El repositorio es un **paquete fuente Debian 3.0 (native)**. La estructura
+`debian/` contiene `control`, `changelog`, `copyright`, `rules` (debhelper 13),
+`docs`, `source/format` y los scripts `postinst`/`prerm`; los archivos a instalar
+viven en `usr/`.
+
+### Construir el paquete
+
+```bash
+git clone https://github.com/algodelinux/control-center.git
+cd control-center
+sudo apt install debhelper-compat dpkg-dev dput
+
+dpkg-buildpackage -us -uc
+# Genera: control-center_1.37-2.dsc, .tar.xz, _all.deb y _source.changes
+
+lintian ../control-center_1.37-2_source.changes   # verificación de calidad
+```
+
+### Subir al PPA de Launchpad
+
+```bash
+# Configurar dput en ~/.dput.cf:
+#   [ppa-algodelinux]
+#   fqdn = ppa.launchpadcontent.net
+#   method = ftp
+#   incoming = ~algodelinux/ubuntu/ppa/
+#   login = anonymous
+
+dput ppa:algodelinux/ppa ../control-center_1.37-2_source.changes
+```
+
+Launchpad compila el paquete para todas las series de Ubuntu habilitadas en el
+PPA. La guía ampliada está en `PAQUETADO.md` (raíz del repositorio).
