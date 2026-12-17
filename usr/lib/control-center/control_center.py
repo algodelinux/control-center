@@ -143,11 +143,17 @@ frame.editor { border: 2px solid #93c5fd; background-color: #f8fafc; }
    StackSwitcher se ve como texto plano y no se distingue la
    pestaña activa (por eso confundían Instalar y Desinstalar). */
 stackswitcher button { border: 1px solid #cbd5e1; border-radius: 8px;
-                       margin: 0 3px; padding: 4px 14px;
-                       background-color: #ffffff; font-weight: 600; }
-stackswitcher button:checked { background-color: #1e3a8a;
-                               color: #ffffff;
-                               border-color: #1e3a8a; }
+                       margin: 0 3px; padding: 5px 16px;
+                       background-color: #ffffff; font-weight: 600;
+                       color: #475569; }
+stackswitcher button:hover { background-color: #eff6ff; border-color: #93c5fd; }
+stackswitcher button:checked { background-color: #1e3a8a; background-image: none;
+                               color: #ffffff; font-weight: 800;
+                               border-color: #1e3a8a;
+                               border-bottom: 3px solid #fbbf24; }
+stackswitcher button:checked:hover { background-color: #1e3a8a; color: #ffffff; }
+stackswitcher button:backdrop { opacity: 1.0; }
+stackswitcher button:checked:backdrop { background-color: #3b5bb5; color: #e2e8f0; }
 """
 
 PANEL_INFOS = [
