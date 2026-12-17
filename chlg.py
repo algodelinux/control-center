@@ -1,5 +1,4 @@
 import gzip
-p = "DEBIAN/../usr/share/doc/control-center/chelog_placeholder"
 p = "usr/share/doc/control-center/changelog.gz"
 with gzip.open(p, "rt") as f: old = f.read()
 entry = """control-center (1.37-1) noble; urgency=medium

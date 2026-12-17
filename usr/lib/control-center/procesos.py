@@ -193,11 +193,10 @@ def kill_many(pids: list[int], force: bool = False) -> int:
     mios = [p for p in pids if dueno.get(p) == yo]
     ajenos = [p for p in pids if dueno.get(p) != yo]
     ok = 0
-    senal = " -9" if force else ""
+    args_senal = ["-9"] if force else []
     for p in mios:
         try:
-            subprocess.run(["kill", *(["-9"] if force else []), str(p)],
-                           check=True)
+            subprocess.run(["kill", *args_senal, str(p)], check=True)
             ok += 1
         except (subprocess.CalledProcessError, ProcessLookupError):
             pass
@@ -205,7 +204,8 @@ def kill_many(pids: list[int], force: bool = False) -> int:
         try:
             with tempfile.TemporaryDirectory(prefix="cc-proc-") as tmp:
                 guion = Path(tmp) / "operar.sh"
-                ordenes = "".join(f"kill{senal} {int(p)}\n" for p in ajenos)
+                ordenes = "".join(
+                    f"kill {'-9 ' if force else ''}{int(p)}\n" for p in ajenos)
                 guion.write_text("#!/bin/sh\nset -e\n" + ordenes,
                                  encoding="utf-8")
                 guion.chmod(0o755)

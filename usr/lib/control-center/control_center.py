@@ -204,7 +204,7 @@ def en_hilo(fn, luego, ventana):
             ok = fn()
         except Exception:  # noqa: BLE001
             traceback.print_exc()
-            print("Stacer: una operación en segundo plano falló "
+            print("Control Center: una operación en segundo plano falló "
                   "(traza arriba). Copia y piona si se repite.",
                   file=sys.stderr)
             ok = False
@@ -229,7 +229,7 @@ def en_hilo_ligero(fn, luego, bloquear=None):
             ok = fn()
         except Exception:  # noqa: BLE001
             traceback.print_exc()
-            print("Stacer: una operación en segundo plano falló "
+            print("Control Center: una operación en segundo plano falló "
                   "(traza arriba). Copia y piona si se repite.",
                   file=sys.stderr)
             ok = False
@@ -319,7 +319,7 @@ def saneo_arquitecturas(ventana, avisos, bloquear=None):
                           "la próxima actualización ya no avisará de "
                           "la arquitectura.")
         for m in motivos:
-            print("Stacer: arquitectura sin corregir: " + m,
+            print("Control Center: arquitectura sin corregir: " + m,
                   file=sys.stderr)
 
     en_hilo_ligero(hazlo, luego, bloquear=bloquear)
@@ -1505,17 +1505,21 @@ class PanelProcesos(PanelBase):
         self.modelo.clear()
         patron = self.filtro.get_text().strip()
         datos = []
+        pid_busqueda = None
+        if patron.isdigit():
+            pid_busqueda = int(patron)
         for pr in getattr(self, "procs", []):
-            if not patron or patron in str(pr.pid):
+            if not patron:
                 datos.append(pr)
-                continue
-            try:
-                if re.search(patron, pr.cmd):
-                    datos.append(pr)
-            except re.error:
-                # regex inválida: degradar con elegancia a búsqueda por texto
-                if patron in pr.cmd:
-                    datos.append(pr)
+            elif pid_busqueda is not None and pr.pid == pid_busqueda:
+                datos.append(pr)
+            elif pid_busqueda is None:
+                try:
+                    if re.search(patron, pr.cmd):
+                        datos.append(pr)
+                except re.error:
+                    if patron in pr.cmd:
+                        datos.append(pr)
         datos.sort(key=lambda p: p.pcpu, reverse=True)
         for pr in datos[:400]:     # tope razonable de filas
             self.modelo.append([pr.pid, f"{pr.pcpu:.1f}", f"{pr.pmem:.1f}",
@@ -2520,9 +2524,9 @@ class PanelPaquetes(PanelBase):
             mensaje(self.ventana,
                     "Selecciona antes uno o más elementos de la lista.")
             return
-        objetos = [f.get_child().get_text() for f in filas]
+        objetos = [f.get_name() for f in filas]
         if clave in ("apt", "snap"):
-            nombres = [o.split()[0] for o in objetos]
+            nombres = objetos
         else:
             nombres = [o.strip() for o in objetos]
         verbo = {"apt": "paquete del sistema", "snap": "paquete snap",
@@ -3095,11 +3099,11 @@ def main() -> None:
         # ensuciar el terminal al arrancar (si algo va mal se puede
         # ver con STACER_DEBUG=1)
         if os.environ.get("STACER_DEBUG"):
-            print("Stacer: arrancando con el método de entrada "
+            print("Control Center: arrancando con el método de entrada "
                   "«simple» de GTK 4.", file=sys.stderr)
         os.execv(sys.executable, [sys.executable, *sys.argv])
     if os.environ.get("STACER_DEBUG"):
-        print(f"Stacer: método de entrada GTK: "
+        print(f"Control Center: método de entrada GTK: "
               f"{os.environ.get('GTK_IM_MODULE') or '(automático de GTK)'}",
               file=sys.stderr)
     try:
