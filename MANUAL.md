@@ -33,9 +33,9 @@ sudo apt install ./control-center_1.37-2_all.deb
 control-center
 ```
 
-Arranque silencioso (sin salida por consola) con diez paneles en la barra
+Arranque silencioso (sin salida por consola) con once paneles en la barra
 lateral: Panel del sistema, Limpiador, Procesos, Servicios, Repositorios,
-Paquetes, Inicio, Red, Manual de usuario y Acerca de. La guía panel a panel,
+Paquetes, Inicio, **Discos**, Red, Manual de usuario y Acerca de. La guía panel a panel,
 con cada botón explicado, está en
 `GUI-GTK.md` dentro de este mismo directorio de documentación.
 
@@ -130,6 +130,18 @@ Gestiona `~/.config/autostart`:
 | `--desactivar APP` | Inhabilita la aplicación |
 | `--eliminar APP` | Borra la entrada `.desktop` |
 | `--anadir NOMBRE COMANDO` | Crea una nueva entrada |
+
+### cc-discos
+
+Dispositivos de bloque y puntos de montaje:
+
+| Orden | Qué hace |
+|---|---|
+| `cc-discos` | Tabla de discos, montajes, sistema de ficheros y espacio usado/libre |
+| `cc-discos --expulsar sdb` | Desmonta y expulsa la unidad extraíble indicada (USB) |
+
+En la GUI, el panel **Discos** muestra la misma tabla con botón «Expulsar
+seleccionado…» para unidades USB montadas.
 
 ### cc-redes
 

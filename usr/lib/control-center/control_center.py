@@ -46,6 +46,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import desinstalador   # desinstalador de paquetes
+import discos         # dispositivos de bloque y puntos de montaje
 import inicio          # programas de inicio
 import limpiador       # lógica del limpiador de sistema
 import procesos        # gestor de procesos
@@ -157,6 +158,7 @@ PANEL_INFOS = [
     ("📦 Repositorios", "repositorios"),
     ("📦 Paquetes", "paquetes"),
     ("🚀 Inicio", "inicio"),
+    ("💽 Discos", "discos"),
     ("🌐 Red", "red"),
     ("📖 Manual de usuario", "manual"),
     ("ℹ️ Acerca de", "acerca"),
@@ -1678,6 +1680,106 @@ class PanelInicio(PanelBase):
 
 
 
+class PanelDiscos(PanelBase):
+    """Dispositivos de bloque y puntos de montaje: tabla con lsblk/psutil,
+    espacio usado/libre y botón «Expulsar» para unidades extraíbles USB."""
+
+    def __init__(self, ventana):
+        super().__init__("Discos y montajes",
+                         "Dispositivos de bloque detectados, su punto de "
+                         "montaje, sistema de ficheros y espacio. Las "
+                         "unidades extraíbles (USB) pueden expulsarse.")
+        self.ventana = ventana
+        self.filtro = Gtk.SearchEntry(hexpand=True,
+                                      placeholder_text="Filtrar por nombre o montaje…")
+        self.filtro.connect("search-changed", lambda *_: self.rellenar())
+        self.append(self.filtro)
+
+        cols = ["Dispositivo", "Punto de montaje", "FS", "Tamaño",
+                "Usado", "Libre", "%", "Tipo"]
+        self.modelo = Gtk.ListStore(str, str, str, str, str, str, str, str,
+                                      object)
+        self.vista = Gtk.TreeView(model=self.modelo)
+        self.vista.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE)
+        for i, titulo in enumerate(cols):
+            r = Gtk.CellRendererText()
+            col = Gtk.TreeViewColumn(titulo, r, text=i)
+            col.set_expand(i in (0, 1))
+            col.set_clickable(True)
+            col.set_sort_column_id(i)
+            self.vista.append_column(col)
+        scroll = Gtk.ScrolledWindow(hexpand=True, vexpand=True)
+        scroll.set_child(self.vista)
+        self.append(scroll)
+
+        self.barra.append(fila_boton("Expulsar seleccionado…",
+                                     self.expulsar, ppal=True))
+        self.barra.append(fila_boton("Actualizar lista", self.cargar, ppal=True))
+        self.cargar()
+
+    def cargar(self, *_, **__):
+        def hazlo():
+            self.discos = discos.get_discos()
+            return True
+        def luego(_ok):
+            self.rellenar()
+        en_hilo_ligero(hazlo, luego)
+
+    def rellenar(self):
+        self.modelo.clear()
+        texto = self.filtro.get_text().strip().lower()
+        for d in getattr(self, "discos", []):
+            if texto and texto not in d.nombre.lower() \
+                    and texto not in d.punto_montaje.lower():
+                continue
+            tipo = "🔌 USB extraíble" if d.extraible else d.tipo
+            if d.modelo:
+                tipo += f" ({d.modelo})"
+            self.modelo.append([
+                d.nombre,
+                d.punto_montaje or "—",
+                d.fstype,
+                limpiador.format_bytes(d.tamano) if d.tamano else "—",
+                limpiador.format_bytes(d.usado) if d.usado else "—",
+                limpiador.format_bytes(d.libre) if d.libre else "—",
+                f"{d.porcentaje:.0f} %",
+                tipo,
+                d,
+            ])
+
+    def expulsar(self, *_):
+        sel = seleccionados_vista(self.vista, 8, self.ventana,
+                                 "Selecciona antes una unidad extraíble "
+                                 "de la tabla.")
+        if not sel:
+            return
+        extraibles = [d for d in sel if d.expulsable]
+        if not extraibles:
+            mensaje(self.ventana,
+                    "Ninguna de las filas seleccionadas es una unidad "
+                    "extraíble montada. Solo se pueden expulsar discos "
+                    "USB conectados y montados.",
+                    Gtk.MessageType.WARNING)
+            return
+        nombres = ", ".join(d.nombre for d in extraibles)
+        def hazlo():
+            return sum(1 for d in extraibles if discos.expulsar(d))
+        def luego(ok):
+            if ok:
+                self.ventana.toast(f"✔ Expulsadas {ok} unidad(es): {nombres}")
+            else:
+                mensaje(self.ventana,
+                        "No se pudo expulsar (¿algún proceso la usa?). "
+                        "Cierra las ventanas del gestor de archivos que "
+                        "apunten a esa unidad e inténtalo de nuevo.",
+                        Gtk.MessageType.WARNING)
+            self.cargar()
+        confirmar(self.ventana,
+                  f"¿Expulsar {len(extraibles)} unidad(es) ({nombres})?\n"
+                  "Se desmontarán primero todas sus particiones.",
+                  lambda: en_hilo(hazlo, luego, self.ventana))
+
+
 class PanelRed(PanelBase):
     """Hosts y DNS al estilo Stacer: /etc/hosts y /etc/resolv.conf.
 
@@ -2958,6 +3060,7 @@ class VentanaPrincipal(Gtk.ApplicationWindow):
             "repositorios": PanelRepositorios,
             "procesos": PanelProcesos,
             "inicio": PanelInicio,
+            "discos": PanelDiscos,
             "red": PanelRed,
             "paquetes": PanelPaquetes,
             "manual": PanelManual,

@@ -33,9 +33,9 @@ Description: Centro de control y mantenimiento del sistema (GTK 4)
     vivo, limpiador, procesos, servicios, repositorios APT, paquetes
     (apt/snap/AppImage), programas de inicio, red, manual de
     usuario en línea y acerca de.
-  * Siete módulos CLI independientes (cc-limpiador, cc-servicios,
+  * Ocho módulos CLI independientes (cc-limpiador, cc-servicios,
     cc-procesos, cc-repositorios, cc-desinstalador, cc-inicio,
-    cc-redes) y TUI textual del limpiador.
+    cc-discos, cc-redes) y TUI textual del limpiador.
  .
  Las operaciones privilegiadas se elevan con pkexec a través de una
  pasarela con regla polkit propia (una sola contraseña por sesión).
