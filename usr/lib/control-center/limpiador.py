@@ -210,7 +210,7 @@ def scan_package_caches() -> list[Entry]:
     return [
         Entry(p, get_size(p))
         for p in sorted(cache.iterdir())
-        if p.is_file() and p.name not in ("lock",)
+        if p.is_file() and p.name not in ("lock", "partial")
     ]
 
 

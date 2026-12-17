@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import ipaddress
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -63,11 +64,11 @@ def write_file(path: Path, lines: list[str]) -> None:
     se elimina antes de escribir para no seguir enlaces simbólicos
     (p. ej. resolv.conf apuntando a systemd-resolved)."""
     with tempfile.TemporaryDirectory(prefix="cc-red-") as tmp:
-        ordenes = [f'rm -f "{path}"']
+        ordenes = [f'rm -f {shlex.quote(str(path))}']
         if [l for l in lines if l.strip()]:
             fuente = Path(tmp) / "contenido"
             fuente.write_text("\n".join(lines) + "\n", encoding="utf-8")
-            ordenes.append(f'install -m 0644 "{fuente}" "{path}"')
+            ordenes.append(f'install -m 0644 {shlex.quote(str(fuente))} {shlex.quote(str(path))}')
         guion = Path(tmp) / "aplicar.sh"
         guion.write_text("#!/bin/sh\nset -e\n" + "\n".join(ordenes) + "\n",
                          encoding="utf-8")
